@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, jest, mock, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
+import type { ClientOptions } from 'ws';
 
 const records = new Map<string, unknown>();
 let failKey: string | undefined;
@@ -22,6 +23,7 @@ mock.module('../src/utils/Console.js', () => ({
 }));
 mock.module('../src/config/Config.js', () => ({
     config: {
+        API_KEY: 'test-only',
         API_URL: 'https://example.invalid',
         MAX_SUBSCRIPTIONS_PER_USER: 5,
         POLLING_ENABLED: true,
@@ -117,8 +119,8 @@ describe('subscription mutations', () => {
 
 class TestSocket extends EventEmitter {
     static instances: TestSocket[] = [];
-    readonly options: { handshakeTimeout: number };
-    constructor(_url: string, options: { handshakeTimeout: number }) {
+    readonly options: ClientOptions;
+    constructor(_url: string, options: ClientOptions) {
         super();
         this.options = options;
         TestSocket.instances.push(this);
@@ -193,6 +195,9 @@ describe('delivery receipts and recovery cursors', () => {
         expect(recovered).toHaveLength(121);
         expect(recovered[0]?.preAt).toBe(80);
         expect(get).toHaveBeenCalledTimes(7);
+        for (const [, options] of get.mock.calls) {
+            expect(options.headers).toEqual({ 'X-API-Key': 'test-only' });
+        }
     });
 
     test('a failed page does not deliver a partial batch or advance its cursor', async () => {
@@ -231,8 +236,15 @@ describe('monitor startup and reconnection', () => {
         get.mockRejectedValue(new Error('API unavailable'));
         await monitor.startReleaseMonitoring(notificationClient, controller.signal);
         expect(TestSocket.instances).toHaveLength(count + 1);
-        expect(TestSocket.instances.at(-1)?.options.handshakeTimeout).toBe(15_000);
-        expect(get.mock.calls[0]?.[1]).toEqual({ timeout: 15_000 });
+        expect(TestSocket.instances.at(-1)?.options).toEqual({
+            handshakeTimeout: 15_000,
+            headers: { 'X-API-Key': 'test-only' },
+        });
+        expect(get.mock.calls[0]?.[1]).toEqual({
+            headers: { 'X-API-Key': 'test-only' },
+            maxRedirects: 0,
+            timeout: 15_000,
+        });
         controller.abort();
     });
 

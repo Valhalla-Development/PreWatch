@@ -15,9 +15,17 @@ import {
 import type { LastSeen, Release, WebSocketMessage } from './Types.js';
 import { delay } from './Util.js';
 
+const apiHeaders = config.API_KEY ? { 'X-API-Key': config.API_KEY } : undefined;
+// Keep the API key on the configured endpoint if the server redirects a request.
+const httpOptions = {
+    headers: apiHeaders,
+    maxRedirects: config.API_KEY ? 0 : undefined,
+    timeout: 15_000,
+};
+
 export async function checkApiHealth(): Promise<boolean> {
     try {
-        const response = await axios.get(`${config.API_URL}/stats`, { timeout: 15_000 });
+        const response = await axios.get(`${config.API_URL}/stats`, httpOptions);
 
         const isHealthy =
             response.data.status === 'success' &&
@@ -52,7 +60,7 @@ export function connectToReleaseStream(
     signal?: AbortSignal
 ): WebSocket {
     const wsUrl = `${config.API_URL}/ws`;
-    const ws = new WebSocket(wsUrl, { handshakeTimeout: 15_000 });
+    const ws = new WebSocket(wsUrl, { handshakeTimeout: 15_000, headers: apiHeaders });
 
     const HEARTBEAT_INTERVAL_MS = 30_000;
     let isAlive = true;
@@ -308,7 +316,7 @@ export async function fetchReleasesNewerThan(
             await delay(perRequestDelayMs);
         }
         const url = `${config.API_URL}/?q=${encodeURIComponent(search)}&count=${POLL_PAGE_SIZE}&offset=${offset}`;
-        const response = await axios.get(url, { timeout: 15_000 });
+        const response = await axios.get(url, httpOptions);
         const rows = response?.data?.data?.rows as Release[] | undefined;
         if (!Array.isArray(rows)) {
             throw new Error('Invalid release search response');

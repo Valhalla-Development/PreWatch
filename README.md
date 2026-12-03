@@ -62,7 +62,7 @@ PreWatch is a Discord bot that monitors scene releases from the [PreDB](https://
 
 - [Bun v1.4.0](https://bun.sh/) - Fast JavaScript runtime tested in CI
 - [Discord Bot Application](https://discord.com/developers/applications) with bot token
-- Access to [Predb.ovh API](https://predb.club/api/v1) (default endpoint)
+- A [PreDB account](https://predb.club/account) with an API key bound to the public outbound IP of the server running the bot.
 
 ## 🛠️ Setup Guide
 
@@ -86,7 +86,7 @@ PreWatch is a Discord bot that monitors scene releases from the [PreDB](https://
     ```
 
 5. Rename `.env.example` to `.env` and configure your settings:
-   - **Required:** Bot token, API URL, notification channel/mode
+   - Set `BOT_TOKEN` and `API_URL`. For the default `https://predb.club/api/v1` endpoint, set `API_KEY` to the IP-bound key from your PreDB account. Restart the bot after updating its environment.
    - [Bot Token Guide](https://github.com/reactiflux/discord-irc/wiki/Creating-a-discord-bot-&-getting-a-token)
    - [Channel ID Guide](https://support.discordapp.com/hc/en-us/articles/206346498-Where-can-I-find-my-User-Server-Message-ID-)
 

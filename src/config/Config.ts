@@ -12,6 +12,8 @@ const stringToArray = (val: string): string[] =>
         : [];
 
 const configSchema = z.object({
+    // PreDB binds API keys to the monitoring host's outbound IP.
+    API_KEY: z.string().trim().optional(),
     // Required API URL
     API_URL: z.url('API_URL must be a valid URL'),
     // Required bot token
@@ -54,6 +56,10 @@ const configSchema = z.object({
 let config: z.infer<typeof configSchema>;
 try {
     config = configSchema.parse(process.env);
+
+    if (new URL(config.API_URL).hostname === 'predb.club' && !config.API_KEY) {
+        throw new Error('API_KEY is required for predb.club. Use a key bound to the bot host IP.');
+    }
 
     // Validate logging channels required when logging is enabled
     if (config.ENABLE_LOGGING && !config.ERROR_LOGGING_CHANNEL && !config.COMMAND_LOGGING_CHANNEL) {
